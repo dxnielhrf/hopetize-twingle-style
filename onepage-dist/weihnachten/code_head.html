@@ -616,6 +616,7 @@ ol.appendChild(li);
 });
 }
 var msgs = [], showAll = false; // Spendenkarten: zuerst 3 Reihen, "Alle anzeigen" klappt den Rest auf
+var total = 0; // alle Spenden laut Twingle; die Liste selbst liefert Twingle nur fuer die neuesten 100
 function ago(t) {
 if (!t) return '';
 var n = +t, dt = new Date(!isNaN(n) && n < 1e12 ? n * 1000 : t); if (isNaN(dt)) return ''; // twingle liefert Unix-Sekunden als Text
@@ -654,7 +655,7 @@ if (!cards.length) { more.hidden = true; return; }
 var cols = (getComputedStyle(box).gridTemplateColumns || '').split(' ').filter(Boolean).length || 1, max = cols * 3;
 cards.forEach(function (c, i) { c.hidden = !showAll && i >= max; });
 more.hidden = cards.length <= max;
-more.textContent = showAll ? 'Weniger anzeigen' : 'Alle ' + cards.length + ' Spenden anzeigen';
+more.textContent = showAll ? 'Weniger anzeigen' : total > cards.length ? 'Neueste ' + cards.length + ' von ' + total.toLocaleString('de-DE') + ' Spenden anzeigen' : 'Alle ' + cards.length + ' Spenden anzeigen';
 }
 $('#wxMore').addEventListener('click', function () {
 showAll = !showAll; limitRows();
@@ -667,6 +668,7 @@ render(0, 0);
 W.wxTwingle().then(function (t) {
 var line = t.split('\n').filter(function (l) { return l.indexOf('__twingle_projectData') > -1; })[0];
 var o = JSON.parse(line.trim().replace(/^var __twingle_projectData\s*=\s*/, '').replace(/;\s*$/, ''));
+total = +o.project_target_donators || 0;
 render(+o.project_target_amount || 0, +o.project_target_donators || 0);
 msgs = (o.project_donations || []).map(function (x) {
 var dd = x.data || x; // twingle setzt data.name nur bei Zustimmung (showDonation); Nachrichten lesen wir bewusst nie
