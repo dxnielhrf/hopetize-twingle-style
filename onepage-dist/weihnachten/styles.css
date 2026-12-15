@@ -832,6 +832,27 @@ a.chip.is-link.is-light,a.chip.is-link.is-light:visited{color:var(--_colors---pu
 .logo_tile-img{width:calc(11.5em*var(--lw,1))}
 @media (max-width:767px){.logo_tile-img{width:calc(7.5em*var(--lw,1))}
 }
+[data-ht][hidden]{display:none!important}
+.ht-thanks{display:flex;gap:28px;align-items:center;background:#fdf3cf;color:#3b0f09;border-radius:28px;padding:22px 28px;margin-bottom:16px}
+.ht-thanks-big{flex:none;font-size:44px;font-weight:800;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums;padding-right:28px;border-right:2px solid rgba(59,15,9,.15)}
+.ht-thanks p{margin:0;font-weight:500;line-height:1.45}
+.ht-thanks.is-compact{padding:16px 28px}
+.ht-thanks.is-compact .ht-thanks-big{font-size:28px}
+@media (max-width:767px){.ht-thanks{flex-direction:column;align-items:flex-start;gap:12px;padding:20px}
+.ht-thanks-big{border-right:0;padding-right:0;font-size:38px}
+.ht-thanks.is-compact .ht-thanks-big{font-size:28px}
+.ht-thanks.is-compact{padding:16px 20px}
+}
+.ht-thanks:not(.is-compact){margin-top:32px}
+.ht-thanks-big small{display:block;font-size:15px;font-weight:700;letter-spacing:0;margin-top:6px}
+.ht-thanks h2{margin:0 0 4px;font-size:21px;letter-spacing:-.01em}
+.wx-stage-when{display:none;grid-area:when;font-size:15px;font-weight:600;opacity:.85}
+@media (min-width:768px){.is-hope .wx-stage{grid-template-areas:"dot when" "a a" "t t";align-content:start}
+.is-hope .wx-stage-when{display:block}
+.is-hope .wx-stage-a{margin-top:.2em}
+}
+@media (prefers-reduced-motion:reduce){.barometer_fill{transition:none}
+}
 .wx-preview[hidden],#wxMore[hidden]{display:none!important}
 .wx-hero .padding-vertical.is-hero-space{padding-bottom:6em}
 .wx-preview{background:#fff1a6;color:var(--ink);border-radius:999px;padding:.55em 1.1em;font-size:.9375em;font-weight:600;text-align:center}
@@ -932,3 +953,5 @@ html.hv-lock .wx-dock,body.is-menu-open .wx-dock{transform:translateY(160%)}
 .wx-msg.wx-don.is-anon .wx-msg-av{color:#e16e3e}
 .wx-msg.wx-don:not(.is-anon) .wx-msg-av{font-size:.875em;color:var(--purple-deep)}
 .wx-msg[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){.wx-dock-fill{transition:none}
+}

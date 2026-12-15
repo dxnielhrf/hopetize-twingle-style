@@ -11,10 +11,18 @@ var SAMPLE = { project_target_amount: 18450, project_target_donators: 214, proje
 ] };
 var F = window.fetch, p = null;
 window.wxPreview = PREVIEW;
+function override(t) {
+var m = /[?&]stand=(\d+)(?:&|$)/.exec(location.search), n = m ? parseInt(m[1], 10) : 0;
+if (!(n > 0)) return t;
+return t.split('\n').map(function (l) {
+if (l.indexOf('__twingle_projectData') < 0) return l;
+try { var o = JSON.parse(l.trim().replace(/^var __twingle_projectData\s*=\s*/, '').replace(/;\s*$/, '')); o.project_target_amount = n; return 'var __twingle_projectData = ' + JSON.stringify(o) + ';'; } catch (e) { return l; }
+}).join('\n');
+}
 window.wxTwingle = function () {
 return p || (p = PREVIEW || !F
-? Promise.resolve('var __twingle_projectData = ' + JSON.stringify(PREVIEW ? SAMPLE : {}) + ';')
-: F.call(window, TW + '?stand=' + Math.floor(Date.now() / 60000), { credentials: 'omit' }).then(function (r) { if (!r.ok) throw new Error('Twingle ' + r.status); return r.text(); }));
+? Promise.resolve('var __twingle_projectData = ' + JSON.stringify(PREVIEW ? SAMPLE : {}) + ';').then(override)
+: F.call(window, TW + '?stand=' + Math.floor(Date.now() / 60000), { credentials: 'omit' }).then(function (r) { if (!r.ok) throw new Error('Twingle ' + r.status); return r.text(); }).then(override));
 };
 if (F) window.fetch = function (u) {
 return typeof u === 'string' && u.indexOf(TW) === 0 ? window.wxTwingle().then(function (t) { return new Response(t); }) : F.apply(this, arguments);
@@ -27,6 +35,37 @@ return typeof u === 'string' && u.indexOf(TW) === 0 ? window.wxTwingle().then(fu
 'use strict';
 document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[href="#"]'); if (a) e.preventDefault(); });
 })();
+});</script><script>__ht(function(){
+(function (root) {
+'use strict';
+var HT = {
+threshold: 50000,
+goal: 100000,
+stages: [
+{ a: 62500, t: 'Ostern', m: 'April 2027', d: 'Osterüberraschungen auf Station' },
+{ a: 75000, t: 'Schulbeginn', m: 'September 2027', d: 'Ein guter Start ins Schuljahr' },
+{ a: 87500, t: 'Halloween', m: 'Oktober 2027', d: 'Ein Gruselfest auf Station' },
+{ a: 100000, t: 'Weihnachten 2027', m: 'Dezember 2027', d: 'Grundstock für die nächste Weihnachtsaktion' }
+]
+};
+function htPhase(sum) {
+var hope = sum >= HT.threshold, found = false;
+var pct = hope ? Math.min(100, (sum - HT.threshold) / (HT.goal - HT.threshold) * 100) : 0;
+var stages = HT.stages.map(function (s) {
+var done = hope && sum >= s.a, next = hope && !done && !found;
+if (next) found = true;
+return { a: s.a, t: s.t, m: s.m, d: s.d, done: done, next: next };
+});
+return { hope: hope, pct: pct, stages: stages };
+}
+function htStand(search) {
+var m = /[?&]stand=(\d+)(?:&|$)/.exec(search || '');
+var n = m ? parseInt(m[1], 10) : 0;
+return n > 0 ? n : null;
+}
+root.HT = HT; root.htPhase = htPhase; root.htStand = htStand;
+if (typeof module !== 'undefined' && module.exports) module.exports = { HT: HT, htPhase: htPhase, htStand: htStand };
+})(typeof window !== 'undefined' ? window : globalThis);
 });</script><script>__ht(function(){
 (function () {
 'use strict';
@@ -198,8 +237,15 @@ var bar = $('.barometer');
 if (bar) {
 var raised = +bar.getAttribute('data-raised') || 0, goal0 = +bar.getAttribute('data-goal') || 50000, next = +bar.getAttribute('data-goal-next') || 0, goal = goal0, barSeen = false;
 var val = $('.barometer_value', bar), fill = $('.barometer_fill', bar), goalEl = $('.barometer_goal', bar);
-var setGoal = function () { goal = next && raised >= goal0 ? next : goal0; goalEl.textContent = fmt(goal); };
-var showBar = function () { fill.style.width = clamp(raised / goal * 100, raised > 0 ? 2 : 0, 100) + '%'; countUp(val, raised, 2400); };
+var phase = function () { return W.htPhase ? htPhase(raised) : { hope: false, pct: 0 }; };
+var setGoal = function () {
+var hope = phase().hope;
+goal = hope ? HT.goal : next && raised >= goal0 ? next : goal0; goalEl.textContent = fmt(goal);
+bar.classList.toggle('is-hope', hope);
+$$('[data-ht]').forEach(function (el) { el.hidden = (el.getAttribute('data-ht') === 'hope') !== hope; });
+};
+var showBar = function () { var p = phase(); fill.style.width = (p.hope ? clamp(p.pct, p.pct > 0 ? 2 : 0, 100) : clamp(raised / goal * 100, raised > 0 ? 2 : 0, 100)) + '%'; countUp(val, raised, 2400); };
+var st = W.htStand && htStand(location.search); if (st) { raised = st; bar.setAttribute('data-raised', st); }
 setGoal();
 val.textContent = '0';
 bar._onView = function () { barSeen = true; setTimeout(showBar, 250); };
@@ -210,6 +256,7 @@ var line = t.split('\n').filter(function (l) { return l.indexOf('__twingle_proje
 var o = JSON.parse(line.trim().replace(/^var __twingle_projectData\s*=\s*/, '').replace(/;\s*$/, ''));
 var sum = +o.project_target_amount, cnt = +o.project_target_donators;
 if (!(sum >= 0)) return;
+var st2 = W.htStand && htStand(location.search); if (st2) sum = st2; // ?stand= gewinnt auch nach dem Live-Abruf
 raised = sum; bar.setAttribute('data-raised', sum); bar.setAttribute('data-donators', cnt || 0); bar.classList.add('is-live');
 setGoal();
 if (barSeen) showBar();
@@ -594,17 +641,33 @@ function reveal(el, kind, delay) { el.setAttribute('data-rv', kind || ''); if (d
 $$('[data-wxrv]').forEach(function (el) { reveal(el, el.getAttribute('data-wxrv')); });
 var last = CFG.goals[CFG.goals.length - 2].a;
 function render(sum, count) {
-var goal = sum >= last ? CFG.goals[CFG.goals.length - 1].a : last, pct = Math.min(100, sum / goal * 100);
-bind('sum', eur(sum)); bind('goal', eur(goal)); bind('pct', Math.floor(pct) + ' %');
+var p = htPhase(sum), hope = p.hope;
+var goal = hope ? HT.goal : sum >= last ? CFG.goals[CFG.goals.length - 1].a : last, pct = hope ? p.pct : Math.min(100, sum / goal * 100);
+$$('[data-ht]').forEach(function (e) { e.hidden = (e.getAttribute('data-ht') === 'hope') !== hope; });
+bind('sum', eur(sum)); bind('goal', eur(goal)); bind('pct', Math.floor(pct) + (hope ? ' % der zweiten Hälfte' : ' %'));
 bind('count', int(count)); bind('countLabel', count === 1 ? 'Spende' : 'Spenden');
 $$('.wx-dock-fill').forEach(function (f) { f.style.width = pct + '%'; });
 var track = $('.wx-barometer .barometer_track');
 $$('.wx-mark').forEach(function (m) { m.remove(); });
-CFG.goals.forEach(function (g) {
+if (hope && track) [25, 50, 75].forEach(function (x) {
+var m = d.createElement('span'); m.className = 'wx-mark' + (pct >= x ? ' is-done' : ''); m.style.left = x + '%'; track.appendChild(m);
+});
+else CFG.goals.forEach(function (g) {
 if (g.a >= goal || !track) return;
 var m = d.createElement('span'); m.className = 'wx-mark' + (sum >= g.a ? ' is-done' : ''); m.style.left = (g.a / goal * 100) + '%'; track.appendChild(m);
 });
 var ol = $('#wxStages'), next = false; ol.innerHTML = '';
+var CHECK = '<span class="wx-stage-dot" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>';
+if (hope) {
+p.stages.forEach(function (g) {
+var li = d.createElement('li');
+li.className = 'wx-stage' + (g.done ? ' is-done' : '') + (g.next ? ' is-next' : '');
+li.innerHTML = CHECK + '<span class="wx-stage-when">' + g.m + '</span><b class="wx-stage-a">' + eur(g.a) + '</b><span class="wx-stage-t">' + g.t + '<small>' + g.d + '</small></span>';
+li.setAttribute('aria-label', g.t + ', ' + eur(g.a) + ', ' + (g.done ? 'erreicht' : 'noch offen'));
+ol.appendChild(li);
+});
+return;
+}
 CFG.goals.forEach(function (g) {
 var done = sum >= g.a, locked = g.bonus && sum < last, li = d.createElement('li');
 li.className = 'wx-stage' + (done ? ' is-done' : '') + (!done && !next && !locked ? ' is-next' : '') + (locked ? ' is-locked' : '');
@@ -664,7 +727,7 @@ if (!showAll) $('.wx-msgs-head').scrollIntoView({ block: 'start', behavior: 'smo
 var lrT; W.addEventListener('resize', function () { clearTimeout(lrT); lrT = setTimeout(limitRows, 150); });
 function pick(o, keys) { for (var i = 0; i < keys.length; i++) { if (o[keys[i]] != null && o[keys[i]] !== '') return o[keys[i]]; } return ''; }
 if (W.wxPreview) $('.wx-preview').hidden = false;
-render(0, 0);
+render(W.htStand && htStand(location.search) || 0, 0);
 W.wxTwingle().then(function (t) {
 var line = t.split('\n').filter(function (l) { return l.indexOf('__twingle_projectData') > -1; })[0];
 var o = JSON.parse(line.trim().replace(/^var __twingle_projectData\s*=\s*/, '').replace(/;\s*$/, ''));

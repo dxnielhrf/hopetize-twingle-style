@@ -30,6 +30,37 @@ frame.src = src;
 });
 })();
 });</script><script>__ht(function(){
+(function (root) {
+'use strict';
+var HT = {
+threshold: 50000,
+goal: 100000,
+stages: [
+{ a: 62500, t: 'Ostern', m: 'April 2027', d: 'Osterüberraschungen auf Station' },
+{ a: 75000, t: 'Schulbeginn', m: 'September 2027', d: 'Ein guter Start ins Schuljahr' },
+{ a: 87500, t: 'Halloween', m: 'Oktober 2027', d: 'Ein Gruselfest auf Station' },
+{ a: 100000, t: 'Weihnachten 2027', m: 'Dezember 2027', d: 'Grundstock für die nächste Weihnachtsaktion' }
+]
+};
+function htPhase(sum) {
+var hope = sum >= HT.threshold, found = false;
+var pct = hope ? Math.min(100, (sum - HT.threshold) / (HT.goal - HT.threshold) * 100) : 0;
+var stages = HT.stages.map(function (s) {
+var done = hope && sum >= s.a, next = hope && !done && !found;
+if (next) found = true;
+return { a: s.a, t: s.t, m: s.m, d: s.d, done: done, next: next };
+});
+return { hope: hope, pct: pct, stages: stages };
+}
+function htStand(search) {
+var m = /[?&]stand=(\d+)(?:&|$)/.exec(search || '');
+var n = m ? parseInt(m[1], 10) : 0;
+return n > 0 ? n : null;
+}
+root.HT = HT; root.htPhase = htPhase; root.htStand = htStand;
+if (typeof module !== 'undefined' && module.exports) module.exports = { HT: HT, htPhase: htPhase, htStand: htStand };
+})(typeof window !== 'undefined' ? window : globalThis);
+});</script><script>__ht(function(){
 (function () {
 'use strict';
 var d = document, html = d.documentElement, W = window;
@@ -200,8 +231,15 @@ var bar = $('.barometer');
 if (bar) {
 var raised = +bar.getAttribute('data-raised') || 0, goal0 = +bar.getAttribute('data-goal') || 50000, next = +bar.getAttribute('data-goal-next') || 0, goal = goal0, barSeen = false;
 var val = $('.barometer_value', bar), fill = $('.barometer_fill', bar), goalEl = $('.barometer_goal', bar);
-var setGoal = function () { goal = next && raised >= goal0 ? next : goal0; goalEl.textContent = fmt(goal); };
-var showBar = function () { fill.style.width = clamp(raised / goal * 100, raised > 0 ? 2 : 0, 100) + '%'; countUp(val, raised, 2400); };
+var phase = function () { return W.htPhase ? htPhase(raised) : { hope: false, pct: 0 }; };
+var setGoal = function () {
+var hope = phase().hope;
+goal = hope ? HT.goal : next && raised >= goal0 ? next : goal0; goalEl.textContent = fmt(goal);
+bar.classList.toggle('is-hope', hope);
+$$('[data-ht]').forEach(function (el) { el.hidden = (el.getAttribute('data-ht') === 'hope') !== hope; });
+};
+var showBar = function () { var p = phase(); fill.style.width = (p.hope ? clamp(p.pct, p.pct > 0 ? 2 : 0, 100) : clamp(raised / goal * 100, raised > 0 ? 2 : 0, 100)) + '%'; countUp(val, raised, 2400); };
+var st = W.htStand && htStand(location.search); if (st) { raised = st; bar.setAttribute('data-raised', st); }
 setGoal();
 val.textContent = '0';
 bar._onView = function () { barSeen = true; setTimeout(showBar, 250); };
@@ -212,6 +250,7 @@ var line = t.split('\n').filter(function (l) { return l.indexOf('__twingle_proje
 var o = JSON.parse(line.trim().replace(/^var __twingle_projectData\s*=\s*/, '').replace(/;\s*$/, ''));
 var sum = +o.project_target_amount, cnt = +o.project_target_donators;
 if (!(sum >= 0)) return;
+var st2 = W.htStand && htStand(location.search); if (st2) sum = st2; // ?stand= gewinnt auch nach dem Live-Abruf
 raised = sum; bar.setAttribute('data-raised', sum); bar.setAttribute('data-donators', cnt || 0); bar.classList.add('is-live');
 setGoal();
 if (barSeen) showBar();
@@ -487,10 +526,14 @@ var bind = function (k, v) { [].forEach.call(bar.querySelectorAll('[data-bind="'
 function render() {
 var sum = +bar.getAttribute('data-raised') || 0, count = +bar.getAttribute('data-donators') || 0;
 var goal = sum >= last ? GOALS[GOALS.length - 1].a : last;
-bind('count', int(count)); bind('countLabel', count === 1 ? 'Spende' : 'Spenden'); bind('pct', Math.floor(Math.min(100, sum / goal * 100)) + ' %');
+var hp = window.htPhase ? htPhase(sum) : { hope: false };
+bind('count', int(count)); bind('countLabel', count === 1 ? 'Spende' : 'Spenden'); bind('pct', hp.hope ? Math.floor(hp.pct) + ' % der zweiten Hälfte' : Math.floor(Math.min(100, sum / goal * 100)) + ' %');
 var track = bar.querySelector('.barometer_track');
 [].forEach.call(bar.querySelectorAll('.wx-mark'), function (m) { m.remove(); });
-GOALS.forEach(function (g) {
+if (hp.hope && track) [25, 50, 75].forEach(function (x) {
+var m = document.createElement('span'); m.className = 'wx-mark' + (hp.pct >= x ? ' is-done' : ''); m.style.left = x + '%'; track.appendChild(m);
+});
+else GOALS.forEach(function (g) {
 if (g.a >= goal || !track || !ol) return; // Marken nur zusammen mit den Etappen-Kacheln
 var m = document.createElement('span'); m.className = 'wx-mark' + (sum >= g.a ? ' is-done' : ''); m.style.left = (g.a / goal * 100) + '%'; track.appendChild(m);
 });
