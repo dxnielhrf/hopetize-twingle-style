@@ -833,7 +833,7 @@ a.chip.is-link.is-light,a.chip.is-link.is-light:visited{color:var(--_colors---pu
 @media (max-width:767px){.logo_tile-img{width:calc(7.5em*var(--lw,1))}
 }
 [data-ht][hidden]{display:none!important}
-.ht-thanks{display:flex;gap:28px;align-items:center;background:#fdf3cf;color:#3b0f09;border-radius:28px;padding:22px 28px;margin-bottom:16px}
+.ht-thanks{display:flex;gap:28px;align-items:center;background:linear-gradient(90deg,#fff1a6,#ffc23d);border:2px solid #fff;box-shadow:0 6px 16px -8px #8a630059;color:#3b0f09;border-radius:28px;padding:22px 28px;margin-bottom:16px}
 .ht-thanks-big{flex:none;font-size:44px;font-weight:800;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums;padding-right:28px;border-right:2px solid rgba(59,15,9,.15)}
 .ht-thanks p{margin:0;font-weight:500;line-height:1.45}
 .ht-thanks.is-compact{padding:16px 28px}
@@ -853,6 +853,8 @@ a.chip.is-link.is-light,a.chip.is-link.is-light:visited{color:var(--_colors---pu
 }
 @media (prefers-reduced-motion:reduce){.barometer_fill{transition:none}
 }
+.is-hope .wx-stage:not(.is-done){background:transparent}
+.is-hope .wx-stage:not(.is-next){border-color:rgba(255,255,255,.22)}
 .wx-preview[hidden],#wxMore[hidden]{display:none!important}
 .wx-hero .padding-vertical.is-hero-space{padding-bottom:6em}
 .wx-preview{background:#fff1a6;color:var(--ink);border-radius:999px;padding:.55em 1.1em;font-size:.9375em;font-weight:600;text-align:center}
