@@ -864,6 +864,8 @@ a.chip.is-link.is-light,a.chip.is-link.is-light:visited{color:var(--_colors---pu
 .wx-mark.is-goal svg{width:.72em;height:.72em}
 .ht-note b{font-weight:800}
 .barometer:not(.is-live) .wx-count{visibility:hidden}
+@media (max-width:359px){.footer_legal{flex-wrap:wrap;row-gap:.25em}
+}
 .wx-preview[hidden],#wxMore[hidden]{display:none!important}
 .wx-hero .padding-vertical.is-hero-space{padding-bottom:6em}
 .wx-preview{background:#fff1a6;color:var(--ink);border-radius:999px;padding:.55em 1.1em;font-size:.9375em;font-weight:600;text-align:center}
@@ -994,3 +996,12 @@ html.hv-lock .wx-dock,body.is-menu-open .wx-dock{transform:translateY(160%)}
 .ht-stages .wx-stage-t{font-size:.875em}
 .ht-next>.button{width:100%;justify-content:center}
 }
+@media (min-width:768px) and (max-width:991px){.wx-stages.ht-stages{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ht-next-head{grid-template-columns:minmax(0,1fr)}
+}
+.ht-stages .wx-stage-t{overflow-wrap:break-word;hyphens:auto}
+@media (max-width:399px){.wx-stages.ht-stages{grid-template-columns:minmax(0,1fr)}
+.ht-stages .wx-stage{grid-template-columns:auto 1fr auto;grid-template-areas:"dot when a" "t t t" "r r r"}
+.ht-stages .wx-stage-a{margin-top:0}
+}
+.ht-rest b,.wx-dock-info b{white-space:nowrap}

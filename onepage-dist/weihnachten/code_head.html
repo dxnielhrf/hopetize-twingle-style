@@ -649,7 +649,7 @@ shareText: 'Weihnachten soll leuchten, auch für Kinder mit Krebs. Ich unterstü
 perWish: 40,
 goals: [{ a: 12500, t: 'Etappe 1' }, { a: 25000, t: 'Etappe 2' }, { a: 50000, t: 'Ziel' }, { a: 100000, t: 'Bonusziel', bonus: true }]
 };
-var eur = function (n) { return Math.round(n).toLocaleString('de-DE') + ' €'; };
+var eur = function (n) { return Math.round(n).toLocaleString('de-DE') + '\u00a0€'; }; // geschütztes Leerzeichen: Betrag und € nie getrennt
 var int = function (n) { return Math.round(n).toLocaleString('de-DE'); };
 function bind(k, v) { $$('[data-bind="' + k + '"]').forEach(function (e) { e.textContent = v; }); }
 function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
