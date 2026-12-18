@@ -36,35 +36,55 @@ return typeof u === 'string' && u.indexOf(TW) === 0 ? window.wxTwingle().then(fu
 document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[href="#"]'); if (a) e.preventDefault(); });
 })();
 });</script><script>__ht(function(){
+/* Hoffnungsträger-Logik: Phase (ab 50.000 € Hoffnung) und Etappen bis 100.000 €. Reine Logik, auch in Node ladbar.
+htMarks baut die Marken auf dem Balken (braucht document, nur im Browser aufrufen). */
 (function (root) {
 'use strict';
 var HT = {
 threshold: 50000,
 goal: 100000,
 stages: [
-{ a: 62500, t: 'Ostern', m: 'April 2027', d: 'Osterüberraschungen auf Station' },
-{ a: 75000, t: 'Schulbeginn', m: 'September 2027', d: 'Ein guter Start ins Schuljahr' },
-{ a: 87500, t: 'Halloween', m: 'Oktober 2027', d: 'Ein Gruselfest auf Station' },
-{ a: 100000, t: 'Weihnachten 2027', m: 'Dezember 2027', d: 'Grundstock für die nächste Weihnachtsaktion' }
+{ a: 62500, t: 'Ostern', m: 'April 2027', d: 'Osterüberraschungen auf Station', z: 'zu den Osterüberraschungen' },
+{ a: 75000, t: 'Schulbeginn', m: 'September 2027', d: 'Ein guter Start ins Schuljahr', z: 'zum Schulbeginn' },
+{ a: 87500, t: 'Halloween', m: 'Oktober 2027', d: 'Ein Gruselfest auf Station', z: 'zum Gruselfest an Halloween' },
+{ a: 100000, t: 'Weihnachten 2027', m: 'Dezember 2027', d: 'Grundstock für die nächste Weihnachtsaktion', z: 'zu Weihnachten 2027' }
 ]
 };
 function htPhase(sum) {
-var hope = sum >= HT.threshold, found = false;
-var pct = hope ? Math.min(100, (sum - HT.threshold) / (HT.goal - HT.threshold) * 100) : 0;
+var hope = sum >= HT.threshold, next = null, prev = HT.threshold;
+var pct = hope ? Math.min(100, sum / HT.goal * 100) : 0;
 var stages = HT.stages.map(function (s) {
-var done = hope && sum >= s.a, next = hope && !done && !found;
-if (next) found = true;
-return { a: s.a, t: s.t, m: s.m, d: s.d, done: done, next: next };
+var done = hope && sum >= s.a, isNext = hope && !done && !next;
+var o = { a: s.a, t: s.t, m: s.m, d: s.d, z: s.z, done: done, next: isNext,
+rest: Math.max(0, s.a - sum), prog: Math.max(0, Math.min(100, (sum - prev) / (s.a - prev) * 100)) };
+if (isNext) next = o;
+prev = s.a;
+return o;
 });
-return { hope: hope, pct: pct, stages: stages };
+return { hope: hope, pct: pct, stages: stages, next: next };
 }
 function htStand(search) {
 var m = /[?&]stand=(\d+)(?:&|$)/.exec(search || '');
 var n = m ? parseInt(m[1], 10) : 0;
 return n > 0 ? n : null;
 }
-root.HT = HT; root.htPhase = htPhase; root.htStand = htStand;
-if (typeof module !== 'undefined' && module.exports) module.exports = { HT: HT, htPhase: htPhase, htStand: htStand };
+function htNote(p) {
+if (!p.hope) return '';
+if (!p.next) return 'Alle Etappen für 2027 geschafft. Danke an alle Hoffnungsträger.';
+return 'Nächste Etappe: noch <b>' + Math.round(p.next.rest).toLocaleString('de-DE') + ' €</b> bis ' + p.next.z;
+}
+function htMarks(track, sum) {
+var CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+[HT.threshold].concat(HT.stages.slice(0, -1).map(function (s) { return s.a; })).forEach(function (a, i) {
+var m = document.createElement('span');
+m.className = 'wx-mark' + (sum >= a ? ' is-done' : '') + (i === 0 ? ' is-goal' : '');
+m.style.left = (a / HT.goal * 100) + '%';
+if (i === 0) m.innerHTML = CHECK;
+track.appendChild(m);
+});
+}
+root.HT = HT; root.htPhase = htPhase; root.htStand = htStand; root.htNote = htNote; root.htMarks = htMarks;
+if (typeof module !== 'undefined' && module.exports) module.exports = { HT: HT, htPhase: htPhase, htStand: htStand, htNote: htNote };
 })(typeof window !== 'undefined' ? window : globalThis);
 });</script><script>__ht(function(){
 (function () {
@@ -644,28 +664,36 @@ function render(sum, count) {
 var p = htPhase(sum), hope = p.hope;
 var goal = hope ? HT.goal : sum >= last ? CFG.goals[CFG.goals.length - 1].a : last, pct = hope ? p.pct : Math.min(100, sum / goal * 100);
 $$('[data-ht]').forEach(function (e) { e.hidden = (e.getAttribute('data-ht') === 'hope') !== hope; });
-bind('sum', eur(sum)); bind('goal', eur(goal)); bind('pct', Math.floor(pct) + (hope ? ' % der zweiten Hälfte' : ' %'));
+bind('sum', eur(sum)); bind('goal', eur(goal)); bind('pct', Math.floor(pct) + ' %');
+$$('[data-ht-note]').forEach(function (e) { if (hope) e.innerHTML = htNote(p); });
 bind('count', int(count)); bind('countLabel', count === 1 ? 'Spende' : 'Spenden');
 $$('.wx-dock-fill').forEach(function (f) { f.style.width = pct + '%'; });
 var track = $('.wx-barometer .barometer_track');
 $$('.wx-mark').forEach(function (m) { m.remove(); });
-if (hope && track) [25, 50, 75].forEach(function (x) {
-var m = d.createElement('span'); m.className = 'wx-mark' + (pct >= x ? ' is-done' : ''); m.style.left = x + '%'; track.appendChild(m);
-});
+if (hope && track) htMarks(track, sum);
 else CFG.goals.forEach(function (g) {
 if (g.a >= goal || !track) return;
 var m = d.createElement('span'); m.className = 'wx-mark' + (sum >= g.a ? ' is-done' : ''); m.style.left = (g.a / goal * 100) + '%'; track.appendChild(m);
 });
 var ol = $('#wxStages'), next = false; ol.innerHTML = '';
+var hl = $('#htStages'); if (hl) hl.innerHTML = '';
 var CHECK = '<span class="wx-stage-dot" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>';
 if (hope) {
-p.stages.forEach(function (g) {
+var cards = [{ a: HT.threshold, t: 'Weihnachten', m: 'Dezember 2026', d: '', done: true }].concat(p.stages.slice(0, -1));
+var SHORT = { Dezember: 'Dez.', September: 'Sept.', Oktober: 'Okt.' }; // kurze Monate, damit die Karten am Handy (2 Spalten) einzeilig bleiben
+cards.forEach(function (g) {
 var li = d.createElement('li');
 li.className = 'wx-stage' + (g.done ? ' is-done' : '') + (g.next ? ' is-next' : '');
-li.innerHTML = CHECK + '<span class="wx-stage-when">' + g.m + '</span><b class="wx-stage-a">' + eur(g.a) + '</b><span class="wx-stage-t">' + g.t + '<small>' + g.d + '</small></span>';
-li.setAttribute('aria-label', g.t + ', ' + eur(g.a) + ', ' + (g.done ? 'erreicht' : 'noch offen'));
-ol.appendChild(li);
+li.innerHTML = CHECK + '<span class="wx-stage-when">' + g.m.replace(/^\S+/, function (w) { return SHORT[w] || w; }) + '</span><b class="wx-stage-a">' + eur(g.a) + '</b><span class="wx-stage-t">' + g.t + '<small>' + (g.done ? 'geschafft' : g.d) + '</small></span>' +
+(g.next ? '<span class="ht-rest">noch <b>' + eur(g.rest) + '</b><span class="ht-prog" aria-hidden="true"><span style="transform:scaleX(' + (g.prog / 100).toFixed(3) + ')"></span></span></span>' : '');
+li.setAttribute('aria-label', g.t + ', ' + eur(g.a) + ', ' + (g.done ? 'geschafft' : g.next ? 'nächste Etappe, noch ' + eur(g.rest) : 'noch offen'));
+if (hl) hl.appendChild(li);
 });
+var lastS = p.stages[p.stages.length - 1], lastEl = $('#htLast');
+if (lastEl) {
+lastEl.textContent = (lastS.done ? 'Geschafft: ' : lastS.next ? 'Nächste Etappe: ' : 'Danach: ') + lastS.m + ' · ' + eur(lastS.a) + ' · ' + lastS.t + (lastS.next ? ' · noch ' + eur(lastS.rest) : '');
+lastEl.classList.toggle('is-next', lastS.next);
+}
 return;
 }
 CFG.goals.forEach(function (g) {
@@ -729,7 +757,8 @@ if (!showAll) $('.wx-msgs-head').scrollIntoView({ block: 'start', behavior: 'smo
 var lrT; W.addEventListener('resize', function () { clearTimeout(lrT); lrT = setTimeout(limitRows, 150); });
 function pick(o, keys) { for (var i = 0; i < keys.length; i++) { if (o[keys[i]] != null && o[keys[i]] !== '') return o[keys[i]]; } return ''; }
 if (W.wxPreview) $('.wx-preview').hidden = false;
-render(W.htStand && htStand(location.search) || 0, 0);
+var bar0 = $('.wx-barometer'); // Startwert aus dem HTML (50.000): kein Umschalten auf die erste Phase vor dem Live-Wert
+render(W.htStand && htStand(location.search) || (bar0 && +bar0.getAttribute('data-raised')) || 0, 0);
 W.wxTwingle().then(function (t) {
 var line = t.split('\n').filter(function (l) { return l.indexOf('__twingle_projectData') > -1; })[0];
 var o = JSON.parse(line.trim().replace(/^var __twingle_projectData\s*=\s*/, '').replace(/;\s*$/, ''));

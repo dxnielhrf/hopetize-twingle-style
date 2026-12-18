@@ -30,35 +30,55 @@ frame.src = src;
 });
 })();
 });</script><script>__ht(function(){
+/* Hoffnungsträger-Logik: Phase (ab 50.000 € Hoffnung) und Etappen bis 100.000 €. Reine Logik, auch in Node ladbar.
+htMarks baut die Marken auf dem Balken (braucht document, nur im Browser aufrufen). */
 (function (root) {
 'use strict';
 var HT = {
 threshold: 50000,
 goal: 100000,
 stages: [
-{ a: 62500, t: 'Ostern', m: 'April 2027', d: 'Osterüberraschungen auf Station' },
-{ a: 75000, t: 'Schulbeginn', m: 'September 2027', d: 'Ein guter Start ins Schuljahr' },
-{ a: 87500, t: 'Halloween', m: 'Oktober 2027', d: 'Ein Gruselfest auf Station' },
-{ a: 100000, t: 'Weihnachten 2027', m: 'Dezember 2027', d: 'Grundstock für die nächste Weihnachtsaktion' }
+{ a: 62500, t: 'Ostern', m: 'April 2027', d: 'Osterüberraschungen auf Station', z: 'zu den Osterüberraschungen' },
+{ a: 75000, t: 'Schulbeginn', m: 'September 2027', d: 'Ein guter Start ins Schuljahr', z: 'zum Schulbeginn' },
+{ a: 87500, t: 'Halloween', m: 'Oktober 2027', d: 'Ein Gruselfest auf Station', z: 'zum Gruselfest an Halloween' },
+{ a: 100000, t: 'Weihnachten 2027', m: 'Dezember 2027', d: 'Grundstock für die nächste Weihnachtsaktion', z: 'zu Weihnachten 2027' }
 ]
 };
 function htPhase(sum) {
-var hope = sum >= HT.threshold, found = false;
-var pct = hope ? Math.min(100, (sum - HT.threshold) / (HT.goal - HT.threshold) * 100) : 0;
+var hope = sum >= HT.threshold, next = null, prev = HT.threshold;
+var pct = hope ? Math.min(100, sum / HT.goal * 100) : 0;
 var stages = HT.stages.map(function (s) {
-var done = hope && sum >= s.a, next = hope && !done && !found;
-if (next) found = true;
-return { a: s.a, t: s.t, m: s.m, d: s.d, done: done, next: next };
+var done = hope && sum >= s.a, isNext = hope && !done && !next;
+var o = { a: s.a, t: s.t, m: s.m, d: s.d, z: s.z, done: done, next: isNext,
+rest: Math.max(0, s.a - sum), prog: Math.max(0, Math.min(100, (sum - prev) / (s.a - prev) * 100)) };
+if (isNext) next = o;
+prev = s.a;
+return o;
 });
-return { hope: hope, pct: pct, stages: stages };
+return { hope: hope, pct: pct, stages: stages, next: next };
 }
 function htStand(search) {
 var m = /[?&]stand=(\d+)(?:&|$)/.exec(search || '');
 var n = m ? parseInt(m[1], 10) : 0;
 return n > 0 ? n : null;
 }
-root.HT = HT; root.htPhase = htPhase; root.htStand = htStand;
-if (typeof module !== 'undefined' && module.exports) module.exports = { HT: HT, htPhase: htPhase, htStand: htStand };
+function htNote(p) {
+if (!p.hope) return '';
+if (!p.next) return 'Alle Etappen für 2027 geschafft. Danke an alle Hoffnungsträger.';
+return 'Nächste Etappe: noch <b>' + Math.round(p.next.rest).toLocaleString('de-DE') + ' €</b> bis ' + p.next.z;
+}
+function htMarks(track, sum) {
+var CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+[HT.threshold].concat(HT.stages.slice(0, -1).map(function (s) { return s.a; })).forEach(function (a, i) {
+var m = document.createElement('span');
+m.className = 'wx-mark' + (sum >= a ? ' is-done' : '') + (i === 0 ? ' is-goal' : '');
+m.style.left = (a / HT.goal * 100) + '%';
+if (i === 0) m.innerHTML = CHECK;
+track.appendChild(m);
+});
+}
+root.HT = HT; root.htPhase = htPhase; root.htStand = htStand; root.htNote = htNote; root.htMarks = htMarks;
+if (typeof module !== 'undefined' && module.exports) module.exports = { HT: HT, htPhase: htPhase, htStand: htStand, htNote: htNote };
 })(typeof window !== 'undefined' ? window : globalThis);
 });</script><script>__ht(function(){
 (function () {
@@ -527,12 +547,11 @@ function render() {
 var sum = +bar.getAttribute('data-raised') || 0, count = +bar.getAttribute('data-donators') || 0;
 var goal = sum >= last ? GOALS[GOALS.length - 1].a : last;
 var hp = window.htPhase ? htPhase(sum) : { hope: false };
-bind('count', int(count)); bind('countLabel', count === 1 ? 'Spende' : 'Spenden'); bind('pct', hp.hope ? Math.floor(hp.pct) + ' % der zweiten Hälfte' : Math.floor(Math.min(100, sum / goal * 100)) + ' %');
+bind('count', int(count)); bind('countLabel', count === 1 ? 'Spende' : 'Spenden'); bind('pct', Math.floor(Math.min(100, sum / goal * 100)) + ' %');
+if (hp.hope) [].forEach.call(bar.querySelectorAll('[data-ht-note]'), function (e) { e.innerHTML = htNote(hp); });
 var track = bar.querySelector('.barometer_track');
 [].forEach.call(bar.querySelectorAll('.wx-mark'), function (m) { m.remove(); });
-if (hp.hope && track) [25, 50, 75].forEach(function (x) {
-var m = document.createElement('span'); m.className = 'wx-mark' + (hp.pct >= x ? ' is-done' : ''); m.style.left = x + '%'; track.appendChild(m);
-});
+if (hp.hope && track) htMarks(track, sum);
 else GOALS.forEach(function (g) {
 if (g.a >= goal || !track || !ol) return; // Marken nur zusammen mit den Etappen-Kacheln
 var m = document.createElement('span'); m.className = 'wx-mark' + (sum >= g.a ? ' is-done' : ''); m.style.left = (g.a / goal * 100) + '%'; track.appendChild(m);
